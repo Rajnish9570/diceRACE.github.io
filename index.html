@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dice Race - Board Game</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f1f5f9;--primary:#2563eb;--text:#172033;--muted:#64748b}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:10px}
+.app{width:100%;max-width:760px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 14px}
+.logo{font-size:22px;font-weight:800;color:var(--primary)}
+.header-buttons{display:flex;gap:7px}
+button{border:0;cursor:pointer;font-weight:700;border-radius:9px;padding:11px 14px;font-size:14px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.rules-btn,.reset-btn{background:white;color:#334155;border:1px solid #e2e8f0}
+.card{background:white;padding:14px;border-radius:14px;margin-bottom:12px;box-shadow:0 3px 12px #00000008}
+h2{font-size:17px;margin-bottom:12px}
+label{display:block;font-size:13px;font-weight:700;margin:11px 0 6px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:white}
+.player-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.player-field{background:#f8fafc;padding:9px;border-radius:9px}
+.color-dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:5px;flex:none}
+.primary{background:var(--primary);color:white}
+.full{width:100%;margin-top:14px}
+#game{display:none}
+.turn-card{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.turn-info small{color:var(--muted);font-size:11px}
+.turn-info strong{display:block;font-size:18px;margin-top:4px}
+.turn-badge{background:#eff6ff;color:#2563eb;padding:9px 11px;border-radius:9px;font-size:11px;font-weight:bold}
+.board-card{padding:11px}
+.board-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.board-heading h2{margin:0}
+.board-heading small{color:var(--muted);font-size:11px}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(5,1fr);gap:4px;width:100%;aspect-ratio:8/5}
+.tile{min-width:0;min-height:0;border:1px solid #dbe3ec;border-radius:7px;background:#f1f5f9;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:3px 1px;overflow:hidden}
+.tile:nth-child(4n+1){background:#ecfdf5}
+.tile:nth-child(4n+2){background:#eff6ff}
+.tile:nth-child(4n+3){background:#fff7ed}
+.tile-number{font-size:clamp(8px,2.3vw,13px);font-weight:800;align-self:flex-start;margin-left:2px}
+.tile-tokens{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;width:100%}
+.token{width:clamp(11px,3vw,21px);height:clamp(11px,3vw,21px);border-radius:50%;border:2px solid white;box-shadow:0 1px 4px #0006}
+.tile-label{font-size:clamp(6px,1.7vw,9px);font-weight:800;color:#475569}
+.black-hole{background:#1e293b!important;color:white;border:2px solid #0f172a}
+.black-hole .tile-number,.black-hole .tile-label{color:white}
+.start-tile{background:#dbeafe!important;border:2px solid #2563eb}
+.finish-tile{background:#fef3c7!important;border:2px solid #d97706}
+.green-hole{background:#16a34a!important;color:white;border:2px solid #15803d}
+.green-hole .tile-number,.green-hole .tile-label{color:white}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:11px;margin-top:10px;font-size:10px;color:#475569}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend-dot{width:10px;height:10px;border-radius:3px}
+.dice-card{text-align:center}
+.dice{width:88px;height:88px;border-radius:18px;background:white;border:2px solid #dbe3ec;box-shadow:0 5px 15px #00000012;display:flex;align-items:center;justify-content:center;font-size:56px;margin:10px auto;cursor:pointer;user-select:none;transition:.15s}
+.dice:active{transform:scale(.92)}
+.dice.rolling{animation:shake .13s infinite}
+@keyframes shake{0%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}100%{transform:rotate(-9deg)}}
+.dice-hint{color:#64748b;font-size:12px}
+#message{background:#eff6ff;color:#1d4ed8;border-radius:9px;padding:10px;margin-top:11px;font-size:12px;font-weight:600;line-height:1.5}
+.player-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.player-item{border:1px solid #e2e8f0;padding:9px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px}
+.player-item.active{border:2px solid var(--primary);background:#eff6ff}
+.player-name{display:flex;align-items:center;gap:5px;min-width:0}
+.player-name strong{overflow-wrap:anywhere}
+.position{color:#64748b;font-size:10px;white-space:nowrap}
+.winner{display:none;text-align:center;background:#dcfce7;color:#166534;border:1px solid #86efac;padding:18px;border-radius:12px;margin-bottom:12px}
+.winner h2{font-size:24px}
+.winner p{font-size:13px;margin-top:7px}
+.game-controls{display:flex;gap:8px}
+.game-controls button{flex:1}
+.secondary{background:#e2e8f0;color:#334155}
+.modal{display:none;position:fixed;inset:0;z-index:10;background:#0f172acc;padding:14px;align-items:center;justify-content:center}
+.modal.show{display:flex}
+.modal-content{background:white;width:100%;max-width:480px;max-height:86vh;overflow-y:auto;border-radius:15px;padding:18px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.close{background:#f1f5f9;color:#334155;font-size:19px;padding:4px 11px}
+.rule{border-bottom:1px solid #e2e8f0;padding:10px 0}
+.rule h3{font-size:13px;color:#2563eb;margin-bottom:5px}
+.rule p{font-size:12px;color:#475569;line-height:1.65}
+@media(max-width:420px){body{padding:7px}.logo{font-size:19px}.card{padding:11px}.board{gap:3px}.tile{border-radius:5px}.dice{width:80px;height:80px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">🎲 Dice Race</div>
+ <div class="header-buttons">
+  <button class="rules-btn" onclick="openRules()">📖 Rules</button>
+  <button class="reset-btn" onclick="newGame()" title="New game">↻</button>
+ </div>
+</header>
+
+<section class="card" id="setup">
+ <h2>New Game</h2>
+ <label for="playerCount">Number of Human Players</label>
+ <select id="playerCount" onchange="makeInputs()">
+  <option value="1">1 Player + AI</option>
+  <option value="2">2 Players</option>
+  <option value="3">3 Players</option>
+  <option value="4">4 Players</option>
+ </select>
+ <div id="playerInputs" class="player-fields"></div>
+ <button class="primary full" onclick="startGame()">Start Game →</button>
+</section>
+
+<section id="game">
+ <div class="winner" id="winner">
+  <h2>🏆 Winner!</h2><p id="winnerName"></p>
+  <button class="primary full" onclick="newGame()">New Game</button>
+ </div>
+ <div class="card turn-card">
+  <div class="turn-info"><small>NOW PLAYING</small><strong id="turnName">Player 1</strong></div>
+  <div class="turn-badge" id="turnBadge">YOUR TURN</div>
+ </div>
+ <div class="card board-card">
+  <div class="board-heading"><h2>🏁 Race Track</h2><small>40 TILES</small></div>
+  <div class="board" id="board"></div>
+  <div class="legend">
+   <span><i class="legend-dot" style="background:#1e293b"></i> Black Hole</span>
+   <span><i class="legend-dot" style="background:#16a34a"></i> Green Hole = Win</span>
+   <span><i class="legend-dot" style="background:#dbeafe"></i> Start</span>
+   <span><i class="legend-dot" style="background:#fef3c7"></i> Finish</span>
+  </div>
+ </div>
+ <div class="card dice-card">
+  <h2>Roll Dice</h2>
+  <button class="dice" id="dice" onclick="rollDice()" aria-label="Tap dice to roll">⚀</button>
+  <p class="dice-hint" id="diceHint">👆 Tap the dice to roll!</p>
+  <div id="message">Roll a 6 to enter the board for the first time.</div>
+ </div>
+ <div class="card">
+  <h2>Players</h2><div class="player-list" id="playerList"></div>
+ </div>
+ <div class="card game-controls">
+  <button class="secondary" onclick="restartGame()">↻ Restart</button>
+  <button class="primary" onclick="newGame()">New Game</button>
+ </div>
+</section>
+</div>
+
+<div class="modal" id="rulesModal" onclick="outsideClose(event)">
+ <div class="modal-content">
+  <div class="modal-header"><h2>📖 Rules Book</h2><button class="close" onclick="closeRules()">×</button></div>
+  <div class="rule"><h3>1. Objective</h3><p>Be the first player to reach FINISH (Tile 40) to win.</p></div>
+  <div class="rule"><h3>2. Players</h3><p>Choose 1–4 human players. In 1-player mode, one computer AI opponent joins automatically.</p></div>
+  <div class="rule"><h3>3. First Entry — Roll a 6</h3><p>At the beginning of a new game, every token starts outside the track. Each player must roll exactly 6 to enter Tile 1. A roll from 1 to 5 leaves the token at START.</p></div>
+  <div class="rule"><h3>4. Moving</h3><p>After entering the board, move forward by the dice number. Each player gets one roll per turn. Rolling 6 does not grant an extra turn.</p></div>
+  <div class="rule"><h3>5. Black Holes 🕳️</h3><p>Tiles 8, 16, 24, 32 and 36 are Black Holes. Landing exactly on one sends your token back to START. You have already entered the race, so you do NOT need another 6. On your next turn, any roll from 1 to 6 moves you from START onto the track by that number of tiles.</p></div>
+  <div class="rule"><h3>6. Green Hole 🟢 — Instant Win</h3><p>Tile 20 is the special Green Hole. If you land exactly on Tile 20, your token jumps directly to FINISH (Tile 40) and you win immediately!</p></div>
+  <div class="rule"><h3>7. Other Players</h3><p>Multiple tokens may share the same tile. Players do not capture or eliminate each other.</p></div>
+  <div class="rule"><h3>8. Exact Finish</h3><p>You must reach Tile 40 with an exact dice number. If your roll goes beyond 40, you stay where you are.</p></div>
+  <div class="rule"><h3>9. Restart & New Game</h3><p>Restart resets the current players and makes everyone roll a 6 again for first entry. New Game returns to player selection.</p></div>
+  <button class="primary full" onclick="closeRules()">Got It!</button>
+ </div>
+</div>
+
+<script>
+const COLORS=["#ef4444","#3b82f6","#16a34a","#eab308"];
+const HOLES=[8,16,24,32,36];
+const GREEN_HOLE=20;
+const FACES=["⚀","⚁","⚂","⚃","⚄","⚅"];
+const FINISH=40;
+let players=[],current=0,busy=false,gameOver=false,aiTimer=null,turnTimer=null;
+
+function makeInputs(){
+ const count=Number(document.getElementById("playerCount").value);
+ const area=document.getElementById("playerInputs");
+ area.innerHTML="";
+ for(let i=0;i<count;i++){
+  const field=document.createElement("div");
+  field.className="player-field";
+  const label=document.createElement("label");
+  const dot=document.createElement("span");dot.className="color-dot";dot.style.background=COLORS[i];
+  label.append(dot,document.createTextNode("Player "+(i+1)+" Name"));
+  const input=document.createElement("input");input.id="name"+i;input.maxLength=18;input.value="Player "+(i+1);
+  field.append(label,input);area.appendChild(field);
+ }
+}
+makeInputs();
+
+function startGame(){
+ const count=Number(document.getElementById("playerCount").value);
+ players=[];
+ for(let i=0;i<count;i++){
+  const name=document.getElementById("name"+i).value.trim();
+  players.push({name:name||"Player "+(i+1),color:COLORS[i],position:0,hasStarted:false,ai:false});
+ }
+ if(count===1)players.push({name:"Computer AI",color:COLORS[1],position:0,hasStarted:false,ai:true});
+ current=0;busy=false;gameOver=false;clearTimers();
+ document.getElementById("setup").style.display="none";
+ document.getElementById("game").style.display="block";
+ document.getElementById("winner").style.display="none";
+ document.getElementById("dice").textContent="⚀";
+ showMessage("First entry: roll a 6 to enter the board.");
+ render();
+}
+
+function renderBoard(){
+ const board=document.getElementById("board");board.innerHTML="";
+ for(let i=1;i<=FINISH;i++){
+  const tile=document.createElement("div");tile.className="tile";
+  const row=Math.floor((i-1)/8),pos=(i-1)%8,col=row%2===0?pos+1:8-pos;
+  tile.style.gridRow=row+1;tile.style.gridColumn=col;
+  if(HOLES.includes(i))tile.classList.add("black-hole");
+  if(i===GREEN_HOLE)tile.classList.add("green-hole");
+  if(i===1)tile.classList.add("start-tile");
+  if(i===FINISH)tile.classList.add("finish-tile");
+  const number=document.createElement("span");number.className="tile-number";number.textContent=i;
+  const tokens=document.createElement("div");tokens.className="tile-tokens";
+  players.forEach(p=>{if(p.position===i){const token=document.createElement("span");token.className="token";token.style.background=p.color;token.title=p.name;tokens.appendChild(token);}});
+  const label=document.createElement("span");label.className="tile-label";
+  if(i===GREEN_HOLE)label.textContent="🟢 WIN";
+  else if(HOLES.includes(i))label.textContent="🕳️";
+  else if(i===1)label.textContent="START";
+  else if(i===FINISH)label.textContent="🏆";
+  tile.append(number,tokens,label);board.appendChild(tile);
+ }
+}
+
+function renderPlayers(){
+ const list=document.getElementById("playerList");list.innerHTML="";
+ players.forEach((p,index)=>{
+  const item=document.createElement("div");item.className="player-item";
+  if(index===current&&!gameOver)item.classList.add("active");
+  const name=document.createElement("div");name.className="player-name";
+  const dot=document.createElement("span");dot.className="color-dot";dot.style.background=p.color;
+  const strong=document.createElement("strong");strong.textContent=p.name;
+  name.append(dot,strong);
+  const pos=document.createElement("span");pos.className="position";
+  pos.textContent=p.position===0?"START":p.position+"/40";
+  item.append(name,pos);list.appendChild(item);
+ });
+}
+function render(){
+ renderBoard();renderPlayers();
+ if(gameOver)return;
+ const p=players[current];
+ document.getElementById("turnName").textContent=p.name;
+ document.getElementById("turnBadge").textContent=p.ai?"COMPUTER TURN":"YOUR TURN";
+ const dice=document.getElementById("dice");
+ dice.disabled=busy||p.ai;
+ dice.style.opacity=p.ai?".6":"1";
+ document.getElementById("diceHint").textContent=p.ai?"Computer is playing...":"👆 Tap the dice to roll!";
+}
+function showMessage(message){document.getElementById("message").textContent=message;}
+function rollDice(){if(busy||gameOver||players[current].ai)return;performRoll();}
+function performRoll(){
+ if(busy||gameOver)return;
+ busy=true;render();
+ const dice=document.getElementById("dice");dice.classList.add("rolling");
+ let count=0;
+ const animation=setInterval(()=>{
+  dice.textContent=FACES[Math.floor(Math.random()*6)];count++;
+  if(count>=12){
+   clearInterval(animation);dice.classList.remove("rolling");
+   const result=Math.floor(Math.random()*6)+1;
+   dice.textContent=FACES[result-1];processMove(result);
+  }
+ },85);
+}
+function processMove(number){
+ const p=players[current];let message=p.name+" rolled "+number+".";
+ if(!p.hasStarted){
+  if(number===6){p.position=1;p.hasStarted=true;message+=" 🎉 Rolled 6! Entered Tile 1.";}
+  else message+=" Need a 6 for first entry. Staying at START.";
+ }else{
+  // After a black-hole return, the player has started before:
+  // any dice result moves from START to that numbered tile.
+  const destination=p.position===0?number:p.position+number;
+  if(destination>FINISH){
+   message+=" Need an exact number to finish. Stay in place.";
+  }else{
+   p.position=destination;
+   if(destination===GREEN_HOLE){
+    p.position=FINISH;render();winGame(p,"Landed on the Green Hole and jumped to FINISH!");return;
+   }
+   if(HOLES.includes(destination)){
+    message+=" 🕳️ Black Hole! Back to START. No second 6 is needed.";
+    p.position=0;
+    // Keep hasStarted true: the next roll moves directly from START.
+   }else if(destination===FINISH){
+    render();winGame(p,"Reached FINISH with an exact roll!");return;
+   }else message+=" Moved to Tile "+destination+".";
+  }
+ }
+ renderBoard();renderPlayers();showMessage(message);
+ turnTimer=setTimeout(nextTurn,1000);
+}
+function nextTurn(){
+ if(gameOver)return;
+ current=(current+1)%players.length;
+ busy=false;render();
+ if(players[current].ai){
+  showMessage("Computer AI is thinking...");
+  busy=true;render();
+  aiTimer=setTimeout(()=>{busy=false;performRoll();},850);
+ }else showMessage(players[current].name+"'s turn. Tap the dice!");
+}
+function winGame(player,reason){
+ gameOver=true;busy=false;clearTimers();
+ document.getElementById("winner").style.display="block";
+ document.getElementById("winnerName").textContent=player.name+" wins! "+reason;
+ document.getElementById("turnName").textContent="Game Over";
+ document.getElementById("turnBadge").textContent="🏆 WINNER";
+ document.getElementById("dice").disabled=true;
+ document.getElementById("diceHint").textContent="Race completed!";
+ showMessage("🏆 "+player.name+" is the winner!");
+ renderPlayers();
+}
+function clearTimers(){clearTimeout(aiTimer);clearTimeout(turnTimer);}
+function restartGame(){
+ if(!players.length)return;
+ clearTimers();
+ players.forEach(p=>{p.position=0;p.hasStarted=false;});
+ current=0;busy=false;gameOver=false;
+ document.getElementById("winner").style.display="none";
+ document.getElementById("dice").textContent="⚀";
+ showMessage("New race! Every player must roll a 6 for first entry.");
+ render();
+}
+function newGame(){
+ clearTimers();players=[];current=0;busy=false;gameOver=false;
+ document.getElementById("game").style.display="none";
+ document.getElementById("setup").style.display="block";
+ document.getElementById("playerCount").value="1";makeInputs();
+}
+function openRules(){document.getElementById("rulesModal").classList.add("show");}
+function closeRules(){document.getElementById("rulesModal").classList.remove("show");}
+function outsideClose(event){if(event.target.id==="rulesModal")closeRules();}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeRules();});
+</script>
+</body>
+</html>
